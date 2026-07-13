@@ -1,0 +1,9 @@
+# Test runtime minimum extrusion temperature updates and heater status
+DICTIONARY atmega2560.dict
+CONFIG heater_min_extrude.cfg
+
+CHECK_HEATER_STATUS EXPECTED=170
+SET_HEATER_MIN_EXTRUDE_TEMP HEATER=extruder TEMP=185
+CHECK_HEATER_STATUS EXPECTED=185
+SET_HEATER_MIN_EXTRUDE_TEMP HEATER=extruder TEMP=0
+CHECK_HEATER_STATUS EXPECTED=0

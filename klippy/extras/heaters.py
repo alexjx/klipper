@@ -36,7 +36,9 @@ class Heater:
             minval=self.min_temp, maxval=self.max_temp)
         is_fileoutput = (self.printer.get_start_args().get('debugoutput')
                          is not None)
-        self.can_extrude = self.min_extrude_temp <= 0. or is_fileoutput
+        self.allow_cold_extrude = is_fileoutput
+        self.can_extrude = (self.min_extrude_temp <= 0.
+                            or self.allow_cold_extrude)
         self.max_power = config.getfloat('max_power', 1., above=0., maxval=1.)
         self.min_pwm_change = self.max_power * MIN_PWM_CHANGE_RATIO
         self.smooth_time = config.getfloat('smooth_time', 1., above=0.)
@@ -67,6 +69,10 @@ class Heater:
         gcode.register_mux_command("SET_HEATER_TEMPERATURE", "HEATER",
                                    short_name, self.cmd_SET_HEATER_TEMPERATURE,
                                    desc=self.cmd_SET_HEATER_TEMPERATURE_help)
+        gcode.register_mux_command(
+            "SET_HEATER_MIN_EXTRUDE_TEMP", "HEATER", short_name,
+            self.cmd_SET_HEATER_MIN_EXTRUDE_TEMP,
+            desc=self.cmd_SET_HEATER_MIN_EXTRUDE_TEMP_help)
         self.printer.register_event_handler("klippy:shutdown",
                                             self._handle_shutdown)
     def set_pwm(self, read_time, value):
@@ -93,7 +99,9 @@ class Heater:
             temp_diff = temp - self.smoothed_temp
             adj_time = min(time_diff * self.inv_smooth_time, 1.)
             self.smoothed_temp += temp_diff * adj_time
-            self.can_extrude = (self.smoothed_temp >= self.min_extrude_temp)
+            self.can_extrude = (self.allow_cold_extrude
+                                or self.smoothed_temp
+                                >= self.min_extrude_temp)
         #logging.debug("temp: %.3f %f = %f", read_time, temp)
     def _handle_shutdown(self):
         self.verify_mainthread_time = -999.
@@ -150,13 +158,28 @@ class Heater:
             target_temp = self.target_temp
             smoothed_temp = self.smoothed_temp
             last_pwm_value = self.last_pwm_value
+            min_extrude_temp = self.min_extrude_temp
         return {'temperature': round(smoothed_temp, 2), 'target': target_temp,
-                'power': last_pwm_value}
+                'power': last_pwm_value, 'min_temp': self.min_temp,
+                'max_temp': self.max_temp,
+                'min_extrude_temp': min_extrude_temp}
     cmd_SET_HEATER_TEMPERATURE_help = "Sets a heater temperature"
     def cmd_SET_HEATER_TEMPERATURE(self, gcmd):
         temp = gcmd.get_float('TARGET', 0.)
         pheaters = self.printer.lookup_object('heaters')
         pheaters.set_temperature(self, temp)
+    cmd_SET_HEATER_MIN_EXTRUDE_TEMP_help = (
+        "Sets the minimum extrusion temperature of a heater")
+    def cmd_SET_HEATER_MIN_EXTRUDE_TEMP(self, gcmd):
+        temp = gcmd.get_float('TEMP', 0., minval=self.min_temp,
+                              maxval=self.max_temp)
+        with self.lock:
+            self.min_extrude_temp = temp
+            self.can_extrude = (self.allow_cold_extrude
+                                or self.smoothed_temp >= temp)
+        gcmd.respond_info(
+            "heater %s: min_extrude_temp set to %.1f"
+            % (self.name, temp))
 
 
 ######################################################################

@@ -1,0 +1,6 @@
+# Test runtime minimum extrusion temperature bounds
+DICTIONARY atmega2560.dict
+CONFIG heater_min_extrude.cfg
+SHOULD_FAIL
+
+SET_HEATER_MIN_EXTRUDE_TEMP HEATER=extruder TEMP=211
