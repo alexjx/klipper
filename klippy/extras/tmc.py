@@ -140,6 +140,8 @@ class TMCErrorCheck:
                 count += 1
                 if count < 3 and str(e).startswith("Unable to read tmc uart"):
                     # Allow more retries on a TMC UART read error
+                    logging.warning("TMC '%s' reports %s; retrying",
+                                    self.stepper_name, e)
                     reactor = self.printer.get_reactor()
                     reactor.pause(reactor.monotonic() + 0.050)
                     continue
