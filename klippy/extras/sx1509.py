@@ -46,7 +46,7 @@ class SX1509(object):
         # Enable Oscillator
         self._i2c.i2c_write([REG_CLOCK, (1 << 6)])
         # Setup Clock Divider
-        self._i2c.i2c_write([REG_MISC, (1 << 4)])
+        self._i2c.i2c_write([REG_MISC, (4 << 4)])
         # Transfer all regs with their initial cached state
         reactor = self._mcu.get_printer().get_reactor()
         for _reg in self.reg_dict:
