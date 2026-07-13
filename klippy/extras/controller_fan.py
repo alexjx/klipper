@@ -26,6 +26,16 @@ class ControllerFan:
         self.heater_names = config.getlist("heater", ("extruder",))
         self.last_on = self.idle_timeout
         self.last_speed = 0.
+        gcode = self.printer.lookup_object('gcode')
+        name = config.get_name().split()[-1]
+        gcode.register_mux_command(
+            "SET_CTRL_FAN_SPEED", "CONTROLLER", name,
+            self.cmd_SET_CTRL_FAN_SPEED,
+            desc=self.cmd_SET_CTRL_FAN_SPEED_help)
+        gcode.register_mux_command(
+            "GET_CTRL_FAN_SPEED", "CONTROLLER", name,
+            self.cmd_GET_CTRL_FAN_SPEED,
+            desc=self.cmd_GET_CTRL_FAN_SPEED_help)
     def handle_connect(self):
         # Heater lookup
         pheaters = self.printer.lookup_object('heaters')
@@ -64,6 +74,16 @@ class ControllerFan:
             self.last_speed = speed
             self.fan.set_speed(speed)
         return eventtime + 1.
+    cmd_SET_CTRL_FAN_SPEED_help = "Sets the active controller fan speed"
+    def cmd_SET_CTRL_FAN_SPEED(self, gcmd):
+        speed = gcmd.get_float('SPEED', self.fan_speed,
+                               minval=0., maxval=1.)
+        self.fan_speed = self.last_speed = speed
+        self.last_on = 0
+        self.fan.set_speed_from_command(speed)
+    cmd_GET_CTRL_FAN_SPEED_help = "Reports the active controller fan speed"
+    def cmd_GET_CTRL_FAN_SPEED(self, gcmd):
+        gcmd.respond_info("set speed is %s" % (self.fan_speed,))
 
 def load_config_prefix(config):
     return ControllerFan(config)

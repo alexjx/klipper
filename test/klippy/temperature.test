@@ -11,6 +11,10 @@ M105
 
 M140 S0
 
+# Test controller fan runtime speed commands
+SET_CTRL_FAN_SPEED CONTROLLER=test_controller_fan SPEED=0.5
+GET_CTRL_FAN_SPEED CONTROLLER=test_controller_fan
+
 # Test "wait for temp" g-code
 M109 S100
 M109 S60

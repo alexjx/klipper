@@ -1,0 +1,6 @@
+# Test controller fan runtime speed bounds
+DICTIONARY atmega2560.dict
+CONFIG temperature.cfg
+SHOULD_FAIL
+
+SET_CTRL_FAN_SPEED CONTROLLER=test_controller_fan SPEED=1.1
