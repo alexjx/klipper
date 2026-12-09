@@ -45,8 +45,8 @@ class SX1509(object):
         self._i2c.i2c_write([REG_RESET, 0x34])
         # Enable Oscillator
         self._i2c.i2c_write([REG_CLOCK, (1 << 6)])
-        # Match RepRapFirmware's divider: 125 kHz LED clock from 2 MHz.
-        self._i2c.i2c_write([REG_MISC, (5 << 4)])
+        # Run the LED clock at 250kHz to avoid flicker under heater load
+        self._i2c.i2c_write([REG_MISC, (4 << 4)])
         # Transfer all regs with their initial cached state
         reactor = self._mcu.get_printer().get_reactor()
         for _reg in self.reg_dict:
